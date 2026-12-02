@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chi tiết đơn hàng #{{ don_hang.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+      <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold" href="/admin">Quản trị Nhà sách Sông Hương</a>
+        <div class="navbar-nav me-auto">
+          <a class="nav-link" href="/admin">▣ Tổng quan</a>
+          <a class="nav-link" href="/admin/books">📚 Sách</a>
+          <a class="nav-link" href="/admin/categories">🏷 Danh mục</a>
+          <a class="nav-link active" href="/admin/orders">🧾 Đơn hàng</a>
+        </div>
+        <div>
+          <a href="/books" class="btn btn-outline-light btn-sm">← Trang bán hàng</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container mb-5">
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="/admin/orders">Đơn hàng</a></li>
+          <li class="breadcrumb-item active">#{{ don_hang.id }}</li>
+        </ol>
+      </nav>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card shadow-sm p-4 mb-4">
+            <h4 class="fw-bold mb-3">Đơn hàng #{{ don_hang.id }} · {{ don_hang.ngaydat.strftime('%d/%m/%Y %H:%M') }}</h4>
+            <div class="bg-light p-3 rounded mb-4">
+              <h6 class="fw-bold mb-2">Khách hàng</h6>
+              <div><strong>{{ don_hang.hoten }}</strong> · {{ don_hang.sodienthoai }}</div>
+              <div>{{ don_hang.diachi }}</div>
+              <div>Thanh toán: <strong>{{ don_hang.thanhtoan }}</strong></div>
+              {% if don_hang.ghichu %}
+                <div class="text-muted small mt-1">Ghi chú: {{ don_hang.ghichu }}</div>
+              {% endif %}
+            </div>
+
+            <h6 class="fw-bold mb-2">Danh sách sản phẩm</h6>
+            <div class="table-responsive mb-3">
+              <table class="table align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Sách</th>
+                    <th class="text-end">Đơn giá</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in don_hang.items %}
+                    <tr>
+                      <td class="fw-semibold">{{ item.book.title }}</td>
+                      <td class="text-end">{{ "{:,.0f}".format(item.dongia) }}</td>
+                      <td class="text-center">{{ item.soluong }}</td>
+                      <td class="text-end fw-bold">{{ "{:,.0f}".format(item.dongia * item.soluong) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Phí giao hàng:</span>
+              <span>{{ "Miễn phí" if don_hang.phigiaohang == 0 else "{:,.0f} đ".format(don_hang.phigiaohang) }}</span>
+            </div>
+            <div class="d-flex justify-content-between fs-4 fw-bold text-danger border-top pt-2">
+              <span>Tổng cộng:</span>
+              <span>{{ "{:,.0f}".format(don_hang.tongtien) }} đ</span>
+            </div>
+            <small class="text-muted fst-italic">Đơn giá là giá tại thời điểm đặt (OrderItem.dongia)</small>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card shadow-sm p-4 mb-4">
+            <h6 class="fw-bold mb-2">Trạng thái hiện tại:</h6>
+            <div class="mb-3">
+              {% if don_hang.trangthai == 'Chờ xác nhận' %}
+                <span class="badge bg-warning text-dark fs-6">{{ don_hang.trangthai }}</span>
+              {% elif don_hang.trangthai == 'Đang giao' %}
+                <span class="badge bg-info text-dark fs-6">{{ don_hang.trangthai }}</span>
+              {% elif don_hang.trangthai == 'Hoàn tất' %}
+                <span class="badge bg-success fs-6">{{ don_hang.trangthai }}</span>
+              {% else %}
+                <span class="badge bg-secondary fs-6">{{ don_hang.trangthai }}</span>
+              {% endif %}
+            </div>
+
+            {% if don_hang.trangthai in ['Chờ xác nhận', 'Đang giao'] %}
+              <form method="POST" class="mb-3">
+                <input type="hidden" name="hanh_dong" value="cap_nhat" />
+                <label class="form-label small fw-bold">Chuyển sang:</label>
+                <div class="d-flex mb-2">
+                  <select name="trang_thai_moi" class="form-select me-2">
+                    {% if don_hang.trangthai == 'Chờ xác nhận' %}
+                      <option value="Đang giao">Đang giao</option>
+                    {% elif don_hang.trangthai == 'Đang giao' %}
+                      <option value="Hoàn tất">Hoàn tất</option>
+                    {% endif %}
+                  </select>
+                  <button type="submit" class="btn btn-primary">Cập nhật</button>
+                </div>
+              </form>
+
+              <form method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn huỷ đơn hàng này? Số lượng sách sẽ được hoàn lại vào kho.');">
+                <input type="hidden" name="hanh_dong" value="huy_don" />
+                <button type="submit" class="btn btn-outline-danger w-100">Huỷ đơn</button>
+              </form>
+            {% else %}
+              <div class="alert alert-secondary py-2 small mb-0">
+                Đơn hàng đã <strong>{{ don_hang.trangthai }}</strong>, không thể thay đổi trạng thái nữa.
+              </div>
+            {% endif %}
+
+            <hr />
+            <h6 class="fw-bold mb-3">Lịch sử đơn hàng:</h6>
+            <ul class="list-unstyled small">
+              <li class="mb-2 text-success">● <strong>{{ don_hang.ngaydat.strftime('%d/%m %H:%M') }}</strong> · Đặt hàng</li>
+              {% if don_hang.ngaygiao %}
+                <li class="mb-2 text-info">● <strong>{{ don_hang.ngaygiao.strftime('%d/%m %H:%M') }}</strong> · Đang giao</li>
+              {% endif %}
+              {% if don_hang.ngayhoantat %}
+                <li class="mb-2 text-primary">● <strong>{{ don_hang.ngayhoantat.strftime('%d/%m %H:%M') }}</strong> · Hoàn tất</li>
+              {% endif %}
+              {% if don_hang.ngayhuy %}
+                <li class="mb-2 text-danger">● <strong>{{ don_hang.ngayhuy.strftime('%d/%m %H:%M') }}</strong> · Đã huỷ (đã hoàn kho)</li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

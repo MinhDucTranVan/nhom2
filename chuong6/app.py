@@ -5,9 +5,6 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import String, func
 
 
-# ==============================
-# 1. KHỞI TẠO FLASK VÀ DATABASE
-# ==============================
 
 class Base(DeclarativeBase):
     pass
